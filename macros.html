@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Macro">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Macro — ПРИЦЕЛ</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { background: #000; display: flex; flex-direction: column; height: 100vh; font-family: sans-serif; overflow: hidden; }
+    
+    .canvas {
+      flex: 1;
+      position: relative;
+      background: #000;
+      overflow: hidden;
+      touch-action: pan-y pan-x;
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* ТУЛБАР */
+    .toolbar {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background: rgba(28, 28, 30, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 10000;
+      padding: 8px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      width: auto;
+      max-width: calc(100vw - 40px);
+      pointer-events: auto;
+    }
+    
+    .toolbar.hidden {
+      display: none !important;
+    }
+    
+    /* ВЕРТОЛЕТ */
+    .helicopter {
+      width: 44px;
+      height: 44px;
+      background: #007aff;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: white;
+      box-shadow: 0 5px 15px rgba(0,122,255,0.5);
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+    
+    /* ВСЕ КНОПКИ */
+    .add-btn, .start-btn, .clear-btn, .selected-time, .duration-input {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    
+    .add-btn {
+      background: #007aff;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: white;
+      flex-shrink: 0;
+      border: none;
+    }
+    
+    .selected-info {
+      display: flex;
+      align-items: center;
+      background: #2c2c2e;
+      border-radius: 12px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    
+    .selected-label {
+      background: #007aff;
+      color: white;
+      padding: 0 12px;
+      height: 44px;
+      line-height: 44px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    
+    .selected-control {
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 6px;
+    }
+    
+    .selected-number {
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      background: #3a3a3c;
+      padding: 0 8px;
+      height: 32px;
+      line-height: 32px;
+      border-radius: 8px;
+      min-width: 40px;
+      text-align: center;
+    }
+    
+    .selected-time {
+      background: #3a3a3c;
+      color: white;
+      border: none;
+      width: 50px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+    }
+    
+    .duration-info {
+      display: flex;
+      align-items: center;
+      background: #2c2c2e;
+      border-radius: 12px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    
+    .duration-label {
+      background: #ff9f0a;
+      color: white;
+      padding: 0 12px;
+      height: 44px;
+      line-height: 44px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    
+    .duration-control {
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 6px;
+    }
+    
+    .duration-input {
+      background: #3a3a3c;
+      color: white;
+      border: none;
+      width: 50px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+    }
+    
+    .counter {
+      color: white;
+      background: #2c2c2e;
+      padding: 0 16px;
+      height: 44px;
+      line-height: 44px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    
+    .start-btn {
+      background: #30d158;
+      color: white;
+      border: none;
+      padding: 0 16px;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    
+    .clear-btn {
+      background: #ff3b30;
+      color: white;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    
+    .timer-display {
+      background: #ff9f0a;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      display: none;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    
+    /* КРУГИ */
+    .dot {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      background: rgba(255, 159, 10, 0.2);
+      border: 1.5px solid rgba(255, 159, 10, 0.6);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      touch-action: none;
+      z-index: 20;
+      backdrop-filter: blur(1px);
+      box-shadow: 0 0 15px rgba(255,159,10,0.2);
+    }
+    
+    .dot::before {
+      content: "";
+      position: absolute;
+      width: 1.5px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 8px rgba(255,159,10,0.5);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+    
+    .dot::after {
+      content: "";
+      position: absolute;
+      width: 40px;
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 8px rgba(255,159,10,0.5);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+    
+    .dot .center-point {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: white;
+      border-radius: 50%;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 10px rgba(255,159,10,0.8);
+      z-index: 4;
+    }
+    
+    .dot.selected {
+      border: 2px solid #007aff;
+      background: rgba(0, 122, 255, 0.15);
+      box-shadow: 0 0 25px #007aff;
+    }
+    
+    .dot.active {
+      border: 2px solid #30d158;
+      background: rgba(48, 209, 88, 0.15);
+      box-shadow: 0 0 25px #30d158;
+    }
+    
+    .number {
+      font-size: 24px;
+      font-weight: 800;
+      color: white;
+      text-shadow: 0 0 10px rgba(0,0,0,0.8);
+      z-index: 5;
+      background: rgba(0,0,0,0.6);
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 25px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .dot-time-container {
+      background: rgba(0,0,0,0.6);
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 5;
+      margin-top: 25px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .dot-time-display {
+      font-size: 14px;
+      font-weight: 700;
+      color: white;
+      min-width: 28px;
+      text-align: center;
+    }
+    
+    .status {
+      position: fixed;
+      bottom: 30px;
+      right: 20px;
+      background: #30d158;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 700;
+      display: none;
+      z-index: 10001;
+    }
+    
+    @media (max-width: 500px) {
+      .toolbar {
+        left: 10px;
+        max-width: calc(100vw - 20px);
+        padding: 6px;
+        gap: 6px;
+      }
+      
+      .selected-label {
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      
+      .selected-number {
+        min-width: 35px;
+        padding: 0 6px;
+        font-size: 14px;
+      }
+      
+      .selected-time {
+        width: 45px;
+        font-size: 14px;
+      }
+      
+      .duration-label {
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      
+      .duration-input {
+        width: 45px;
+        font-size: 14px;
+      }
+      
+      .counter {
+        padding: 0 12px;
+        font-size: 13px;
+      }
+      
+      .start-btn {
+        padding: 0 14px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas" id="canvas"></div>
+  
+  <!-- ТУЛБАР -->
+  <div class="toolbar" id="toolbar">
+    <div class="helicopter" id="helicopter">🚁</div>
+    
+    <button class="add-btn" id="addBtn">+</button>
+    
+    <div class="selected-info">
+      <span class="selected-label" id="selectedLabel">⚡</span>
+      <div class="selected-control">
+        <span class="selected-number" id="selectedNumber">—</span>
+        <input type="number" id="selectedTimeInput" class="selected-time" value="2" min="1" max="60" disabled>
+        <span style="color:#8e8e93;">с</span>
+      </div>
+    </div>
+    
+    <div class="duration-info">
+      <span class="duration-label">⏱</span>
+      <div class="duration-control">
+        <input type="number" id="durationInput" class="duration-input" value="5" min="1" max="60">
+        <span style="color:#8e8e93;">м</span>
+      </div>
+    </div>
+    
+    <div class="counter" id="counter">0</div>
+    
+    <button class="start-btn" id="startBtn">▶ Старт</button>
+    <button class="clear-btn" id="clearBtn">🗑</button>
+    
+    <div class="timer-display" id="timerDisplay">⏳ 5:00</div>
+  </div>
+  
+  <div class="status" id="status">🔴 РАБОТАЕТ</div>
+
+  <script>
+    // MACRO — ВСЕ КНОПКИ РАБОТАЮТ
+    const canvas = document.getElementById('canvas');
+    const toolbar = document.getElementById('toolbar');
+    const helicopter = document.getElementById('helicopter');
+    
+    const addBtn = document.getElementById('addBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const startBtn = document.getElementById('startBtn');
+    const counter = document.getElementById('counter');
+    const statusEl = document.getElementById('status');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const selectedLabel = document.getElementById('selectedLabel');
+    const selectedNumber = document.getElementById('selectedNumber');
+    const selectedTimeInput = document.getElementById('selectedTimeInput');
+    const durationInput = document.getElementById('durationInput');
+    
+    let isRunning = false;
+    let currentSelectedDot = null;
+    let isDragging = false;
+    let countdownTimer = null;
+    let remainingSeconds = 0;
+    
+    // === ПЕРЕТАСКИВАНИЕ ТУЛБАРА ===
+    let dragActive = false;
+    let startX, startY, startLeft, startTop;
+    
+    toolbar.addEventListener('touchstart', function(e) {
+      // НЕ перетаскиваем если нажали на кнопку или инпут
+      if (e.target === addBtn || 
+          e.target === startBtn || 
+          e.target === clearBtn || 
+          e.target === selectedTimeInput || 
+          e.target === durationInput ||
+          e.target === helicopter ||
+          e.target.classList.contains('helicopter') ||
+          e.target.parentElement === helicopter ||
+          e.target.tagName === 'INPUT' ||
+          e.target.tagName === 'BUTTON') {
+        return;
+      }
+      
+      dragActive = true;
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startLeft = toolbar.offsetLeft;
+      startTop = toolbar.offsetTop;
+    }, { passive: false });
+    
+    toolbar.addEventListener('touchmove', function(e) {
+      if (!dragActive) return;
+      
+      e.preventDefault();
+      const touch = e.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      
+      let newLeft = startLeft + dx;
+      let newTop = startTop + dy;
+      
+      newLeft = Math.max(10, Math.min(window.innerWidth - toolbar.offsetWidth - 10, newLeft));
+      newTop = Math.max(20, Math.min(window.innerHeight - toolbar.offsetHeight - 20, newTop));
+      
+      toolbar.style.left = newLeft + 'px';
+      toolbar.style.top = newTop + 'px';
+    }, { passive: false });
+    
+    toolbar.addEventListener('touchend', function(e) {
+      dragActive = false;
+    });
+    
+    toolbar.addEventListener('touchcancel', function(e) {
+      dragActive = false;
+    });
+    
+    // === ВЕРТОЛЕТ - СКРЫТЬ/ПОКАЗАТЬ ===
+    helicopter.addEventListener('click', function(e) {
+      e.preventDefault();
+      toolbar.classList.toggle('hidden');
+    });
+    
+    // === КНОПКА ДОБАВИТЬ ===
+    addBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (isRunning) return;
+      
+      const num = document.querySelectorAll('.dot').length + 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      
+      createDot(num, 
+        20 + Math.random() * (rect.width - 100), 
+        20 + Math.random() * (rect.height - 150), 
+        2
+      );
+      updateCounter();
+      deselectDot();
+    });
+    
+    // === ВРЕМЯ ВЫБРАННОГО КРУГА ===
+    selectedTimeInput.addEventListener('input', function() {
+      if (currentSelectedDot) {
+        let t = parseInt(this.value);
+        if (isNaN(t)) t = 1;
+        if (t < 1) t = 1;
+        if (t > 60) t = 60;
+        this.value = t;
+        updateDotTime(currentSelectedDot, t);
+      }
+    });
+    
+    selectedTimeInput.addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+    
+    // === СТАРТ/СТОП ===
+    startBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      if (!isRunning) {
+        const dots = document.querySelectorAll('.dot');
+        if (dots.length === 0) return;
+        
+        isRunning = true;
+        startBtn.innerHTML = '⏹ Стоп';
+        startBtn.style.background = '#ff9f0a';
+        statusEl.style.display = 'block';
+        statusEl.innerHTML = '🔴 РАБОТАЕТ';
+        
+        dots.forEach(d => d.classList.add('active'));
+        deselectDot();
+        
+        let m = parseInt(durationInput.value);
+        if (isNaN(m) || m < 1) m = 1;
+        if (m > 60) m = 60;
+        durationInput.value = m;
+        remainingSeconds = m * 60;
+        
+        timerDisplay.style.display = 'block';
+        timerDisplay.innerHTML = '⏳ ' + Math.floor(remainingSeconds / 60) + ':00';
+        
+        if (countdownTimer) clearInterval(countdownTimer);
+        
+        countdownTimer = setInterval(() => {
+          remainingSeconds--;
+          const mins = Math.floor(remainingSeconds / 60);
+          const secs = remainingSeconds % 60;
+          timerDisplay.innerHTML = '⏳ ' + mins + ':' + (secs < 10 ? '0' : '') + secs;
+          
+          if (remainingSeconds <= 0) {
+            isRunning = false;
+            startBtn.innerHTML = '▶ Старт';
+            startBtn.style.background = '#30d158';
+            statusEl.style.display = 'none';
+            timerDisplay.style.display = 'none';
+            clearInterval(countdownTimer);
+            document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+          }
+        }, 1000);
+        
+      } else {
+        isRunning = false;
+        startBtn.innerHTML = '▶ Старт';
+        startBtn.style.background = '#30d158';
+        statusEl.style.display = 'none';
+        timerDisplay.style.display = 'none';
+        clearInterval(countdownTimer);
+        document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+      }
+    });
+    
+    // === ОЧИСТИТЬ ===
+    clearBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (isRunning) return;
+      
+      canvas.innerHTML = '';
+      updateCounter();
+      deselectDot();
+    });
+    
+    // === ДЛИТЕЛЬНОСТЬ ===
+    durationInput.addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+    
+    // === РАБОТА С КРУГАМИ ===
+    function updateCounter() {
+      counter.textContent = document.querySelectorAll('.dot').length;
+    }
+    
+    function selectDot(dot) {
+      if (isRunning) return;
+      if (currentSelectedDot) {
+        currentSelectedDot.classList.remove('selected');
+      }
+      currentSelectedDot = dot;
+      currentSelectedDot.classList.add('selected');
+      
+      const number = dot.querySelector('.number').innerHTML;
+      const timeDisplay = dot.querySelector('.dot-time-display');
+      
+      selectedNumber.innerHTML = '#' + number;
+      selectedTimeInput.value = parseInt(timeDisplay.innerHTML);
+      selectedTimeInput.disabled = false;
+      selectedLabel.innerHTML = '⚡' + number;
+    }
+    
+    function deselectDot() {
+      if (currentSelectedDot) {
+        currentSelectedDot.classList.remove('selected');
+      }
+      currentSelectedDot = null;
+      selectedNumber.innerHTML = '—';
+      selectedTimeInput.value = 2;
+      selectedTimeInput.disabled = true;
+      selectedLabel.innerHTML = '⚡';
+    }
+    
+    function updateDotTime(dot, newTime) {
+      dot.querySelector('.dot-time-display').innerHTML = newTime;
+    }
+    
+    // === ПЕРЕТАСКИВАНИЕ КРУГОВ ===
+    function startDrag(e) {
+      if (isRunning) return;
+      e.preventDefault();
+      
+      isDragging = false;
+      this.startTime = Date.now();
+      this.startX = e.touches[0].clientX;
+      this.startY = e.touches[0].clientY;
+      
+      const rect = this.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      
+      this.dragData = {
+        startLeft: rect.left - canvasRect.left,
+        startTop: rect.top - canvasRect.top,
+        dotWidth: rect.width,
+        dotHeight: rect.height
+      };
+    }
+    
+    function doDrag(e) {
+      if (isRunning || !this.dragData) return;
+      e.preventDefault();
+      
+      const touch = e.touches[0];
+      
+      if (Math.abs(touch.clientX - this.startX) > 8 || 
+          Math.abs(touch.clientY - this.startY) > 8) {
+        isDragging = true;
+      }
+      
+      if (!isDragging) return;
+      
+      const canvasRect = canvas.getBoundingClientRect();
+      let newLeft = this.dragData.startLeft + (touch.clientX - this.startX);
+      let newTop = this.dragData.startTop + (touch.clientY - this.startY);
+      
+      newLeft = Math.max(0, Math.min(newLeft, canvasRect.width - this.dragData.dotWidth));
+      newTop = Math.max(0, Math.min(newTop, canvasRect.height - this.dragData.dotHeight));
+      
+      this.style.left = newLeft + 'px';
+      this.style.top = newTop + 'px';
+    }
+    
+    function endDrag(e) {
+      if (isRunning) return;
+      e.preventDefault();
+      
+      if (!isDragging && Date.now() - this.startTime < 200) {
+        selectDot(this);
+      }
+      
+      isDragging = false;
+      this.dragData = null;
+    }
+    
+    function createDot(number, left, top, timeValue) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.left = left + 'px';
+      dot.style.top = top + 'px';
+      
+      dot.innerHTML = '<span class="number">' + number + '</span>' +
+        '<div class="dot-time-container">' +
+        '<span class="dot-time-display">' + timeValue + '</span>' +
+        '<span style="color:rgba(255,255,255,0.8); font-size:12px;">c</span>' +
+        '</div>' +
+        '<span class="center-point"></span>';
+      
+      dot.addEventListener('touchstart', startDrag, { passive: false });
+      dot.addEventListener('touchmove', doDrag, { passive: false });
+      dot.addEventListener('touchend', endDrag, { passive: false });
+      dot.addEventListener('touchcancel', endDrag, { passive: false });
+      
+      canvas.appendChild(dot);
+      return dot;
+    }
+    
+    // === КЛИК ПО ХОЛСТУ - СНЯТЬ ВЫДЕЛЕНИЕ ===
+    canvas.addEventListener('touchstart', function(e) {
+      if (!e.target.classList.contains('dot')) {
+        deselectDot();
+      }
+    });
+    
+    // === ИНИЦИАЛИЗАЦИЯ ===
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0) {
+          createDot(1, 100, 200, 2);
+          createDot(2, 250, 400, 3);
+          updateCounter();
+        }
+      }, 100);
+    });
+    
+  </script>
+</body>
+</html>
